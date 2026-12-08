@@ -1,0 +1,152 @@
+# VillainLair · El archivo del mal
+
+Un frontend docente con personalidad de agencia secreta. React **con JSX**, componentes **shadcn/ui**, React Router y la [API simplificada de villanos con JWT](https://github.com/ivan-gdiaz/supervillain-api-jwt).
+
+Empieza en una pantalla de login. Los datos se leen y guardan en MongoDB **a través de la API real**. No utiliza datos simulados en la aplicación, credenciales de MongoDB en el navegador ni el backend de películas.
+
+![Pantalla de acceso a VillainLair](docs/images/login.png)
+
+## Qué puedes hacer
+
+- Registrarte, iniciar sesión con usuario y contraseña y cerrar sesión.
+- Buscar villanos por nombre o alias y ordenarlos por nombre o nivel de maldad.
+- Abrir un expediente, crear, editar y eliminar villanos. El borrado exige confirmación y explica su efecto en cascada.
+- Consultar y crear guaridas de un villano e inspeccionar sus esbirros y máquinas.
+- Ver tu acreditación con los datos del perfil autenticado.
+- Navegar entre archivo, guaridas y perfil sin recargar la página. También funcionan los enlaces directos y la recarga de las rutas.
+
+![Archivo de villanos](docs/images/archivo.png)
+
+Los retratos son ilustraciones geométricas decorativas creadas para este proyecto. La API no contiene fotografías. Los contadores, nombres, niveles y ubicaciones proceden del servidor. La escala visual se satura en 10.000; el nivel numérico conserva el valor real. La categoría de amenaza es una clasificación del frontend, no un permiso de acceso.
+
+## Puesta en marcha
+
+Necesitas Node.js 24 LTS y el backend `supervillain-api-jwt` (la versión de usuario/contraseña, no la variante Google OAuth).
+
+### 1. Arranca la API
+
+Si todavía no la tienes:
+
+```bash
+git clone https://github.com/ivan-gdiaz/supervillain-api-jwt.git
+cd supervillain-api-jwt
+npm ci
+cp .env.example .env
+```
+
+Configura **en el `.env` del backend** tu `MONGODB_URI`, un `TOKEN_SECRET` aleatorio y `PORT=3000`. Puedes usar Atlas o MongoDB local. Sigue su [guía de despliegue](https://github.com/ivan-gdiaz/supervillain-api-jwt/blob/main/docs/DESPLIEGUE.md). No reutilices credenciales publicadas en ejemplos.
+
+```bash
+# Opcional: carga los villanos de ejemplo si la base está vacía.
+npm run seed
+npm run start:local
+```
+
+### 2. Arranca este frontend en otra terminal
+
+```bash
+git clone https://github.com/ivan-gdiaz/villains_front_end.git
+cd villains_front_end
+npm ci
+cp .env.example .env
+npm run dev
+```
+
+Abre la dirección que indica Vite (habitualmente `http://127.0.0.1:5173`). Pulsa **Crea tu cuenta**, regístrate y entra con ese usuario. No hay un usuario de demostración en la base real.
+
+```dotenv
+VITE_APIURI=http://localhost:3000
+VITE_PUBLIC_URL=/
+```
+
+`VITE_APIURI` es el **origen de la API**, sin `/api` al final. Si tu backend escucha en 5000, cambia esta variable a `http://localhost:5000` y reinicia Vite. En macOS, el puerto 5000 puede estar ocupado por AirPlay. El puerto 3000 coincide con el valor por defecto de nuestra API.
+
+No se necesita `VITE_CLIENTID`: este proyecto autentica con usuario/contraseña y recibe un JWT de nuestra API. Las variables `VITE_*` nunca deben contener `TOKEN_SECRET`, una contraseña ni una URI de MongoDB.
+
+### Cómo llega una petición a MongoDB
+
+```text
+Componente JSX → services/api.js → /api/villains
+                                     ↓
+                       proxy de Vite / server.js
+                                     ↓
+                       supervillain-api-jwt
+                                     ↓
+                           MongoDB (Atlas/local)
+```
+
+El navegador llama a su mismo origen y añade `Authorization: Bearer <JWT>`. Vite reenvía `/api` a `VITE_APIURI`; en producción lo hace `server.js`. No hace falta modificar CORS ni copiar el backend dentro de este repositorio.
+
+## Código pensado para aprender
+
+**En todo `src/` solo se usan `useState` y `useEffect`.** No hay hooks personalizados, Context, Redux, `useMemo`, `useCallback`, `useRef` ni hooks de React Router. Las librerías utilizan sus propios mecanismos internamente.
+
+- `App` mantiene la sesión y la pasa mediante props.
+- `ArchivePage` obtiene los villanos y compone tarjetas.
+- `<VillainCard villain={villain} onOpen={...} />` recibe un **objeto JavaScript** y un **handler**.
+- `VillainForm` sirve tanto para crear como para editar según reciba o no `villain`.
+- `LairList` recibe un villano; `LairCard` recibe su guarida; `LairResources` consulta los recursos anidados.
+- Los efectos se ejecutan al montar (`[]`) o cuando cambian props (`token`, identificadores, `onExpired`). Se cancelan las lecturas al desmontar con `AbortController`.
+- La navegación utiliza `BrowserRouter`, `Routes`, `Route`, `Outlet`, `Link`, `NavLink` y `Navigate`.
+- Los formularios usan `useState`, `onChange`, `onSubmit` y validación HTML. No hay librerías de formularios.
+
+Lee [la guía didáctica](docs/GUIA_COMPONENTES.md), con el árbol de componentes y el recorrido de una operación.
+
+## Sesión y seguridad
+
+La contraseña solo se envía al registro o al login. No se guarda en el navegador. El JWT se guarda en `sessionStorage` y en el estado de `App`; se valida mediante `GET /api/users/secure` al recargar. Un 401 en una operación protegida cierra la sesión y devuelve al login. Si la API está caída se muestra un error, sin confundirlo con una contraseña incorrecta.
+
+`sessionStorage` es una elección sencilla para este ejemplo docente: es accesible desde JavaScript, por lo que un XSS podría leer el token. No se utiliza HTML sin escapar. En producción, sirve frontend y API por HTTPS. Cerrar sesión elimina la copia local del JWT; no revoca tokens ya emitidos.
+
+La protección real está en la API. Su `GET /api/villains` sigue siendo público deliberadamente como ejercicio para el alumnado. El frontend envía igualmente el JWT, de modo que sigue funcionando cuando los estudiantes protejan ese endpoint. Todos los usuarios registrados comparten los expedientes: la API no implementa roles ni propiedad individual.
+
+## Rutas y endpoints
+
+| Ruta del frontend | Componentes / operaciones                                           |
+| ----------------- | ------------------------------------------------------------------- |
+| `/login`          | Login y consulta del perfil                                         |
+| `/registro`       | Registro de usuario                                                 |
+| `/archivo`        | Listado, búsqueda, detalle y CRUD de villanos                       |
+| `/guaridas`       | Selección de villano, lista/alta de guaridas y consulta de recursos |
+| `/perfil`         | Perfil autenticado y salida                                         |
+
+| Método             | Endpoint de la API                        | Uso                            |
+| ------------------ | ----------------------------------------- | ------------------------------ |
+| POST               | `/api/users`                              | Registro                       |
+| POST               | `/api/users/signin`                       | Obtener JWT                    |
+| GET                | `/api/users/secure`                       | Validar sesión y cargar perfil |
+| GET / POST         | `/api/villains`                           | Listar / crear                 |
+| GET / PUT / DELETE | `/api/villains/:id`                       | Detalle / editar / eliminar    |
+| GET / POST         | `/api/villains/:id/lairs`                 | Listar / crear guaridas        |
+| GET                | `/api/villains/:id/lairs/:lairId/minions` | Consultar esbirros             |
+| GET                | `/api/villains/:id/lairs/:lairId/devices` | Consultar máquinas             |
+
+## Despliegue
+
+Consulta [DESPLIEGUE.md](docs/DESPLIEGUE.md). Se incluye `render.yaml` para un **Web Service de Node**, que sirve `dist/` y hace de proxy. No es un despliegue de archivos estáticos sin servidor.
+
+```bash
+npm run build
+npm start
+# http://localhost:4173
+```
+
+## Comprobaciones
+
+```bash
+npm run lint
+npm run build
+# Necesita ../supervillain-api-jwt con npm ci ejecutado:
+npx playwright install chromium
+npm test
+```
+
+Si la descarga del navegador falla y tienes Google Chrome instalado, puedes usar `PLAYWRIGHT_CHANNEL=chrome npm test`.
+
+Las pruebas arrancan el **backend original** y un MongoDB temporal, sin cargar el `.env` del backend ni conectar con Atlas. Prueban el build de producción y el proxy, registro/login, CRUD persistente, navegación, datos anidados, errores, 401 y móvil. Los puertos 5105 y 4175 deben estar libres. Puedes indicar otra ubicación del backend con `API_BACKEND_PATH`.
+
+En GitHub Actions se obtiene una revisión concreta del backend para que las pruebas sean reproducibles. Algunos fallos de red y expiración se simulan de manera controlada; los flujos principales usan la API y MongoDB reales.
+
+## Referencias
+
+Inspirado en la composición de [proyectoFront](https://github.com/ivan-gdiaz/proyectoFront), adaptada a villanos. UI generada con la CLI oficial de [shadcn/ui](https://ui.shadcn.com/docs), primitivas Radix, iconos Lucide y estilos Tailwind/CSS. Tipografías Manrope y Barlow Condensed incluidas localmente; no se consulta Google Fonts.

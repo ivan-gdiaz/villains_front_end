@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: villains-front-end
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: VITE_PUBLIC_URL
+        value: /
+      - key: VITE_APIURI
+        sync: false
