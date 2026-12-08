@@ -4,18 +4,18 @@ Un frontend docente con estética de cómic de villanos: rojo sangre, tinta, tra
 
 Empieza en una pantalla de login. Los datos se leen y guardan en MongoDB **a través de la API real**. No utiliza datos simulados en la aplicación, credenciales de MongoDB en el navegador ni el backend de películas.
 
-![Pantalla de acceso a VillainLair](docs/images/login.png)
+![Archivo actual con 50 villanos y sus retratos ilustrados](docs/images/catalogo.png)
+
+Captura de la aplicación conectada al backend JWT con el catálogo de ejemplo: **50 villanos y 150 guaridas**, de una a cinco por villano. Los retratos se recuperan mediante las URL guardadas en MongoDB.
 
 ## Qué puedes hacer
 
 - Registrarte, iniciar sesión con usuario y contraseña y cerrar sesión.
 - Buscar villanos por nombre o alias y ordenarlos por nombre o nivel de maldad.
-- Abrir un expediente, crear, editar y eliminar villanos. El borrado exige confirmación y explica su efecto en cascada.
+- Abrir un expediente, crear, editar y eliminar villanos, incluida la URL de su retrato. El borrado exige confirmación y explica su efecto en cascada.
 - Consultar, crear y editar guaridas de un villano, situarlas en un mapa e inspeccionar sus esbirros y máquinas.
 - Ver tu acreditación con los datos del perfil autenticado.
 - Navegar entre archivo, guaridas y perfil sin recargar la página. También funcionan los enlaces directos y la recarga de las rutas.
-
-![Archivo de villanos](docs/images/archivo.png)
 
 Los retratos del catálogo son ilustraciones de robots libres de Bottts: la API devuelve su URL almacenada en MongoDB. Si una imagen falta o falla, se muestra la ilustración geométrica local. Los contadores, nombres, niveles y ubicaciones proceden del servidor. La escala visual se satura en 10.000; el nivel numérico conserva el valor real. La categoría de amenaza es una clasificación del frontend, no un permiso de acceso.
 
@@ -37,10 +37,13 @@ cp .env.example .env
 Configura **en el `.env` del backend** tu `MONGODB_URI`, un `TOKEN_SECRET` aleatorio y `PORT=3000`. Puedes usar Atlas o MongoDB local. Sigue su [guía de despliegue](https://github.com/ivan-gdiaz/supervillain-api-jwt/blob/main/docs/DESPLIEGUE.md). No reutilices credenciales publicadas en ejemplos.
 
 ```bash
-# Opcional: carga los villanos de ejemplo si la base está vacía.
+# Opcional: carga 50 villanos, 150 guaridas, 300 esbirros y 150 máquinas.
+# Solo inserta si las colecciones de negocio están vacías.
 npm run seed
 npm run start:local
 ```
+
+El seed no crea usuarios. Si ya hay datos, los conserva; consulta [cómo reemplazar el catálogo de prácticas](#imágenes-y-catálogo-ampliado) al final del documento.
 
 ### 2. Arranca este frontend en otra terminal
 
@@ -52,7 +55,9 @@ cp .env.example .env
 npm run dev
 ```
 
-Abre la dirección que indica Vite (habitualmente `http://127.0.0.1:5173`). Pulsa **Crea tu cuenta**, regístrate y entra con ese usuario. No hay un usuario de demostración en la base real.
+Abre la dirección que indica Vite (habitualmente `http://127.0.0.1:5173`). Pulsa **Crea tu cuenta**, regístrate y entra con ese usuario. No hay un usuario de demostración en la base real. El usuario visible en las capturas pertenece a una base temporal de pruebas.
+
+![Pantalla de acceso con usuario y contraseña](docs/images/login.png)
 
 ```dotenv
 VITE_APIURI=http://localhost:3000
@@ -84,7 +89,8 @@ El navegador llama a su mismo origen y añade `Authorization: Bearer <JWT>`. Vit
 - `App` mantiene la sesión y la pasa mediante props.
 - `ArchivePage` obtiene los villanos y compone tarjetas.
 - `<VillainCard villain={villain} onOpen={...} />` recibe un **objeto JavaScript** y un **handler**.
-- `VillainForm` sirve tanto para crear como para editar según reciba o no `villain`.
+- `VillainForm` sirve tanto para crear como para editar según reciba o no `villain`; incluye `imageUrl`.
+- `VillainPortrait` muestra la imagen recibida por props y utiliza un único `useState` para recurrir al retrato local si falla.
 - `LairList` recibe un villano; `LairCard` recibe su guarida; `LairResources` consulta los recursos anidados.
 - En los componentes sencillos, los efectos se ejecutan al montar (`[]`) o cuando cambian props (`token`, identificadores, `onExpired`). El mapa también observa su contenedor DOM. Se cancelan las lecturas al desmontar con `AbortController`.
 - La navegación utiliza `BrowserRouter`, `Routes`, `Route`, `Outlet`, `Link`, `NavLink` y `Navigate`.
@@ -118,6 +124,7 @@ La protección real está en la API. Su `GET /api/villains` sigue siendo públic
 | GET / POST         | `/api/villains`                           | Listar / crear                 |
 | GET / PUT / DELETE | `/api/villains/:id`                       | Detalle / editar / eliminar    |
 | GET / POST         | `/api/villains/:id/lairs`                 | Listar / crear guaridas        |
+| PUT                | `/api/villains/:id/lairs/:lairId`         | Editar guarida y coordenadas   |
 | GET                | `/api/villains/:id/lairs/:lairId/minions` | Consultar esbirros             |
 | GET                | `/api/villains/:id/lairs/:lairId/devices` | Consultar máquinas             |
 
@@ -143,9 +150,9 @@ npm test
 
 Si la descarga del navegador falla y tienes Google Chrome instalado, puedes usar `PLAYWRIGHT_CHANNEL=chrome npm test`.
 
-Las nueve pruebas arrancan el **backend original** y un MongoDB temporal, sin cargar el `.env` del backend ni conectar con Atlas. Prueban el build de producción y el proxy, registro/login, CRUD persistente, navegación, datos anidados, errores, 401 y móvil. Los puertos 5105 y 4175 deben estar libres. Puedes indicar otra ubicación del backend con `API_BACKEND_PATH`.
+Las diez pruebas arrancan el **backend original** y un MongoDB temporal, sin cargar el `.env` del backend ni conectar con Atlas. Prueban el build de producción y el proxy, registro/login, CRUD persistente, navegación, datos anidados, errores, 401 y móvil. También comprueban marcadores y edición del mapa, persistencia de coordenadas, URL de retratos, formato cuadrado y respaldo ante imágenes que no cargan. Los puertos 5105 y 4175 deben estar libres. Puedes indicar otra ubicación del backend con `API_BACKEND_PATH`.
 
-En GitHub Actions se obtiene una revisión concreta del backend para que las pruebas sean reproducibles. Algunos fallos de red y expiración se simulan de manera controlada; los flujos principales usan la API y MongoDB reales.
+En GitHub Actions se obtiene una revisión concreta del backend para que las pruebas sean reproducibles. Algunos fallos de red, expiración y respuestas del proveedor de imágenes se simulan de manera controlada; los flujos principales usan la API y MongoDB reales.
 
 ## Referencias
 
@@ -155,7 +162,7 @@ Inspirado en la composición de [proyectoFront](https://github.com/ivan-gdiaz/pr
 
 ![Mapa de guaridas](docs/images/mapa.png)
 
-**Actualiza también el backend** (`git pull` en `supervillain-api-jwt` y reinicia/redespliega la API). La versión anterior no almacena los campos nuevos. No necesitas borrar datos ni ejecutar un seed destructivo.
+**Si vienes de una versión anterior, actualiza también el backend** (`git pull` en `supervillain-api-jwt` y reinicia/redespliega la API). Debe admitir `Villain.imageUrl` y las coordenadas `Lair.latitude`/`Lair.longitude`. No necesitas borrar datos ni ejecutar un seed destructivo.
 
 - `LairMap.jsx` es el único componente avanzado: integra **Leaflet 1.9.4**, marcadores, popups, encuadre automático y adaptación al tamaño disponible. Sigue utilizando solo `useState` y `useEffect`.
 - `LairForm` es un formulario convencional con dos inputs numéricos más. Permite crear, editar o quitar las coordenadas.
@@ -169,9 +176,7 @@ El PUT `/api/villains/:id/lairs/:lairId` actualiza la guarida y sus coordenadas.
 
 ## Imágenes y catálogo ampliado
 
-![Catálogo con los retratos guardados en la API](docs/images/catalogo.png)
-
-El backend JWT incluye un seed de **50 villanos y 150 guaridas** (de una a cinco por villano), con 300 esbirros y 150 máquinas. Sus coordenadas sitúan las guaridas ficticias en ciudades reales de GeoNames.
+El backend JWT incluye un seed de **50 villanos y 150 guaridas** (de una a cinco por villano), con 300 esbirros y 150 máquinas. Sus coordenadas sitúan las guaridas ficticias en **150 ciudades de 73 países**, a partir de GeoNames. Cada guarida tiene dos esbirros y una máquina.
 
 Cada villano devuelve `imageUrl` desde MongoDB. `VillainPortrait.jsx` recibe el objeto `villain` por props y usa un único `useState` para mostrar el retrato SVG local cuando falle la imagen externa. El formulario permite guardar o quitar una URL HTTPS. Tarjetas y detalle presentan el mismo marco cuadrado; las imágenes del seed son 512 × 512.
 
