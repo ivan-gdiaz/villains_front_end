@@ -25,7 +25,7 @@ async function main() {
     fullname: 'Alex Vega',
     email: 'alex@example.test',
   })
-  const villains = await Villain.create([
+  const villains = await Villain.insertMany([
     { name: 'Dr. Nefario', alias: 'El Científico Loco', evilLevel: 9000 },
     { name: 'Gru', alias: 'El Ladrón de la Luna', evilLevel: 8000 },
     { name: 'Doctora Eclipse', alias: 'La ladrona de soles', evilLevel: 7200 },
