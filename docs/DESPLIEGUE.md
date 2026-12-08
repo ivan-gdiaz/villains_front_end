@@ -53,3 +53,11 @@ Para servir bajo `/villains/`, usa ese mismo valor de `VITE_PUBLIC_URL` durante 
 Despliega primero la revisión actual de `supervillain-api-jwt`, que amplía el modelo `Lair` y los POST/PUT con `latitude` y `longitude`. Después despliega este frontend. Sin ese cambio de backend, una API antigua ignora las coordenadas nuevas. No hay migración destructiva: los documentos existentes conservan sus datos y puedes situarlos con **Editar ubicación**.
 
 Leaflet descarga únicamente las teselas visibles desde `https://tile.openstreetmap.org`. La atribución permanece visible. `server.js` usa `Referrer-Policy: strict-origin-when-cross-origin` para que se envíe el origen, como exige la [política de teselas de OSM](https://operations.osmfoundation.org/policies/tiles/). No se precargan regiones ni se crea un proxy de teselas. El servicio público no tiene disponibilidad garantizada; para uso intensivo sustituye el proveedor y su atribución en `LairMap.jsx`. La API propia y los datos de las fichas no dependen de la cartografía.
+
+## Catálogo de 50 villanos
+
+Actualiza primero el backend JWT, que ahora admite `Villain.imageUrl` en el modelo y los endpoints, y después el frontend. Los registros antiguos sin imagen usan el retrato local.
+
+La carga es manual desde el backend: `npm run seed` sobre una base vacía. Para reemplazar el contenido de una base de prácticas que ya tenga datos, `npm run seed -- --force` borra y repuebla las cuatro colecciones de negocio y conserva usuarios. No añadas el seed al comando de build o arranque.
+
+Las imágenes del catálogo se solicitan por HTTPS a `api.dicebear.com`; no necesitan API key y las URL se guardan en MongoDB. La carga del seed no necesita acceder a DiceBear. Si la imagen no carga, las fichas muestran su retrato local. [Fuentes y licencias](https://github.com/ivan-gdiaz/supervillain-api-jwt/blob/main/scripts/data/README.md).

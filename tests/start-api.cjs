@@ -26,7 +26,12 @@ async function main() {
     email: 'alex@example.test',
   })
   const villains = await Villain.insertMany([
-    { name: 'Dr. Nefario', alias: 'El Científico Loco', evilLevel: 9000 },
+    {
+      name: 'Dr. Nefario',
+      alias: 'El Científico Loco',
+      evilLevel: 9000,
+      imageUrl: backend('./scripts/data/catalog')[0].imageUrl,
+    },
     { name: 'Gru', alias: 'El Ladrón de la Luna', evilLevel: 8000 },
     { name: 'Doctora Eclipse', alias: 'La ladrona de soles', evilLevel: 7200 },
     { name: 'Barón Silencio', alias: 'El eco que no vuelve', evilLevel: 3500 },

@@ -204,6 +204,13 @@ export default function ArchivePage({ token, onExpired }) {
             </>
           )
         )}
+        <p className="image-credits">
+          Retratos del catálogo: robots de{' '}
+          <a href="https://www.dicebear.com/styles/bottts/" target="_blank" rel="noreferrer">
+            Bottts · Pablo Stanley / DiceBear
+          </a>
+          . Son representaciones simbólicas de los personajes.
+        </p>
       </section>
       <Dialog
         open={!!dialog}

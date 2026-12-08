@@ -10,6 +10,7 @@ export default function VillainForm({ villain, token, onSaved, onExpired, onCanc
     name: villain?.name || '',
     alias: villain?.alias || '',
     evilLevel: villain?.evilLevel ?? 1000,
+    imageUrl: villain?.imageUrl || '',
   })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -24,6 +25,7 @@ export default function VillainForm({ villain, token, onSaved, onExpired, onCanc
       name: values.name.trim(),
       alias: values.alias.trim(),
       evilLevel: Number(values.evilLevel),
+      imageUrl: values.imageUrl.trim(),
     }
     if (!body.name || !body.alias || !Number.isSafeInteger(body.evilLevel) || body.evilLevel < 0) {
       setError('Completa nombre y alias e indica un nivel entero igual o mayor que cero.')
@@ -86,6 +88,24 @@ export default function VillainForm({ villain, token, onSaved, onExpired, onCanc
             disabled={busy}
           />
           <FieldDescription>A partir de 8.000 se clasifica como amenaza crítica.</FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="villain-image">URL de la imagen</FieldLabel>
+          <Input
+            id="villain-image"
+            name="imageUrl"
+            type="url"
+            pattern="https://.*"
+            value={values.imageUrl}
+            onChange={handleChange}
+            maxLength={2048}
+            disabled={busy}
+            placeholder="https://…"
+          />
+          <FieldDescription>
+            Opcional. Usa una imagen HTTPS con permiso de uso. Se muestra en formato cuadrado; si
+            falta o no carga, aparece el retrato simbólico.
+          </FieldDescription>
         </Field>
         <div className="form-actions">
           <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>

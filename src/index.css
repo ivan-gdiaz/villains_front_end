@@ -1579,3 +1579,34 @@ h1 em {
     margin-left: 0;
   }
 }
+
+/* Retratos de la API: mismo marco cuadrado y proporción para todas las fichas. */
+.villain-portrait {
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #4c1324;
+}
+.villain-portrait > img,
+.villain-portrait > .portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.detail-portrait {
+  width: min(180px, 100%);
+  margin-inline: auto;
+  border: 2px solid #250a14;
+  box-shadow: 4px 4px 0 #250a14;
+}
+
+.image-credits {
+  margin-top: 24px;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.image-credits a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

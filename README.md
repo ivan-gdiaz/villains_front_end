@@ -17,7 +17,7 @@ Empieza en una pantalla de login. Los datos se leen y guardan en MongoDB **a tra
 
 ![Archivo de villanos](docs/images/archivo.png)
 
-Los retratos son ilustraciones geométricas decorativas creadas para este proyecto. La API no contiene fotografías. Los contadores, nombres, niveles y ubicaciones proceden del servidor. La escala visual se satura en 10.000; el nivel numérico conserva el valor real. La categoría de amenaza es una clasificación del frontend, no un permiso de acceso.
+Los retratos del catálogo son ilustraciones de robots libres de Bottts: la API devuelve su URL almacenada en MongoDB. Si una imagen falta o falla, se muestra la ilustración geométrica local. Los contadores, nombres, niveles y ubicaciones proceden del servidor. La escala visual se satura en 10.000; el nivel numérico conserva el valor real. La categoría de amenaza es una clasificación del frontend, no un permiso de acceso.
 
 ## Puesta en marcha
 
@@ -166,3 +166,15 @@ Inspirado en la composición de [proyectoFront](https://github.com/ivan-gdiaz/pr
 - La cartografía la proporciona [OpenStreetMap](https://www.openstreetmap.org/copyright), con atribución visible y sin clave API. Requiere Internet; si falla, las fichas y los marcadores siguen funcionando. No se envía el JWT al proveedor de mapas. Las zonas polares se representan con las limitaciones de la proyección Web Mercator.
 
 El PUT `/api/villains/:id/lairs/:lairId` actualiza la guarida y sus coordenadas. El frontend sigue usando el mismo backend JWT y la misma colección; la variante Google OAuth no interviene.
+
+## Imágenes y catálogo ampliado
+
+![Catálogo con los retratos guardados en la API](docs/images/catalogo.png)
+
+El backend JWT incluye un seed de **50 villanos y 150 guaridas** (de una a cinco por villano), con 300 esbirros y 150 máquinas. Sus coordenadas sitúan las guaridas ficticias en ciudades reales de GeoNames.
+
+Cada villano devuelve `imageUrl` desde MongoDB. `VillainPortrait.jsx` recibe el objeto `villain` por props y usa un único `useState` para mostrar el retrato SVG local cuando falle la imagen externa. El formulario permite guardar o quitar una URL HTTPS. Tarjetas y detalle presentan el mismo marco cuadrado; las imágenes del seed son 512 × 512.
+
+Los retratos del seed son robots ilustrados [Bottts de Pablo Stanley, servidos por DiceBear](https://www.dicebear.com/styles/bottts/), con permiso de uso personal y comercial. Son representaciones simbólicas, no imágenes oficiales de los personajes. [Procedencia, licencia y coordenadas](https://github.com/ivan-gdiaz/supervillain-api-jwt/blob/main/scripts/data/README.md).
+
+Actualiza y reinicia ambos proyectos. En el backend, `npm run seed` carga una base vacía y conserva una base que ya contenga datos. Para reemplazar deliberadamente los datos de negocio de tu base de prácticas por el nuevo catálogo, usa `npm run seed -- --force` (borra villanos, guaridas, esbirros y máquinas; conserva usuarios). No hace falta configurar claves para las imágenes ni incluirlas en el `.env`.

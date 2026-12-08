@@ -237,3 +237,43 @@ test('mapa vacío, cartografía sin conexión y diseño móvil', async ({ page }
     .selectOption({ label: 'Dr. Nefario · El Científico Loco' })
   await expect(map.locator('.dungeon-pin')).toHaveCount(1)
 })
+
+test('retratos: URL persistida, formato cuadrado y respaldo ante enlaces rotos', async ({
+  page,
+}) => {
+  // Red de imágenes controlada: se prueba éxito y fallo sin depender del proveedor.
+  await page.route('https://api.dicebear.com/**', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="#4c1324"/></svg>',
+    }),
+  )
+  await login(page)
+  const card = page.locator('.dossier-card').filter({ hasText: 'Dr. Nefario' })
+  const photo = card.getByRole('img', { name: 'Retrato de Dr. Nefario' })
+  await expect(photo).toBeVisible()
+  await expect.poll(() => photo.evaluate((img) => img.naturalWidth)).toBe(512)
+  const dimensions = await photo.boundingBox()
+  expect(Math.abs(dimensions.width - dimensions.height)).toBeLessThan(1)
+  await card.getByRole('button', { name: 'Abrir expediente' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('img', { name: 'Retrato de Dr. Nefario' })).toBeVisible()
+  await page.route('https://images.example.test/**', (route) => route.abort())
+  await dialog.getByRole('button', { name: 'Editar expediente' }).click()
+  await page.getByLabel('URL de la imagen').fill('https://images.example.test/missing.svg')
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
+  await expect(dialog.locator('.portrait svg')).toBeVisible()
+  await page.reload()
+  await expect(card.locator('.portrait svg')).toBeVisible()
+  await card.getByRole('button', { name: 'Abrir expediente' }).click()
+  await dialog.getByRole('button', { name: 'Editar expediente' }).click()
+  await expect(page.getByLabel('URL de la imagen')).toHaveValue(
+    'https://images.example.test/missing.svg',
+  )
+  const replacement = 'https://api.dicebear.com/9.x/bottts/svg?seed=updated&size=512'
+  await page.getByLabel('URL de la imagen').fill(replacement)
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
+  await expect(dialog.getByRole('img')).toHaveAttribute('src', replacement)
+  await page.reload()
+  await expect(photo).toHaveAttribute('src', replacement)
+})

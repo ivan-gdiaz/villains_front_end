@@ -9,7 +9,7 @@ App
 ├── AuthPage → Brand + Portrait + Field + Input + Button
 └── AppLayout → navegación + Outlet
     ├── ArchivePage
-    │   ├── VillainCard → Card + Portrait + ThreatBadge + Button
+    │   ├── VillainCard → Card + VillainPortrait + ThreatBadge + Button
     │   ├── VillainForm → Field + Input + Button
     │   └── VillainDetail → VillainForm + confirmación de borrado
     ├── LairsPage
@@ -37,7 +37,7 @@ villains.map((villain) => (
 ))
 ```
 
-`villain` es un objeto normal: `{ _id, name, alias, evilLevel, created }`. No es una clase especial de React. La `key` identifica la tarjeta; no llega como prop al hijo.
+`villain` es un objeto normal: `{ _id, name, alias, evilLevel, imageUrl, created }`. No es una clase especial de React. La `key` identifica la tarjeta; no llega como prop al hijo.
 
 ## 3. El hijo avisa al padre
 
@@ -123,3 +123,9 @@ Para seguirlo, abre la pestaña Network del navegador. Observa URL, método, có
 Es una integración imperativa con una librería externa: por eso se mantiene aislada. El resto sigue componiendo componentes y pasando objetos/funciones por props. Los nombres de las guaridas se añaden a los popups mediante `textContent`, nunca interpolando HTML del usuario.
 
 El esquema Mongoose del backend incorpora la pareja opcional `latitude`/`longitude`. Los campos vacíos del formulario se convierten explícitamente en `null`; el cero se conserva. No se crea una nueva base ni se migran datos antiguos a ubicaciones supuestas.
+
+## Retratos recibidos de la API
+
+`VillainPortrait` recibe `villain` y muestra `<img src={villain.imageUrl}>`. La URL está guardada en MongoDB; el navegador descarga la imagen al servidor indicado. `width`, `height` y CSS mantienen el formato cuadrado. `loading="lazy"` evita descargar las 50 imágenes de golpe.
+
+Un único `useState` recuerda qué URL ha fallado mediante `onError`. En ese caso se compone el componente local `Portrait`. Si el usuario guarda otra URL, se vuelve a intentar con ella, sin hooks adicionales. `VillainForm` añade un input HTTPS y envía el campo `imageUrl` en el mismo objeto del POST/PUT.

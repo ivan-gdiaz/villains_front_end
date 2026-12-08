@@ -8,6 +8,7 @@ import { Separator } from '@/components/ui/separator'
 import { ErrorMessage } from '@/components/shared/Feedback'
 import { ThreatBadge } from './VillainCard'
 import VillainForm from './VillainForm'
+import VillainPortrait from '@/components/shared/VillainPortrait'
 import { getVillain, deleteVillain, reportError } from '@/services/api'
 
 export default function VillainDetail({ villain, token, onUpdated, onDeleted, onExpired }) {
@@ -66,6 +67,9 @@ export default function VillainDetail({ villain, token, onUpdated, onDeleted, on
           />
         ) : (
           <>
+            <div className="detail-portrait">
+              <VillainPortrait villain={record} />
+            </div>
             <ThreatBadge level={record.evilLevel} />
             <dl className="record-facts">
               <div>

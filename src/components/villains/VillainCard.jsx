@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import Portrait from '@/components/shared/Portrait'
+import VillainPortrait from '@/components/shared/VillainPortrait'
 
 export function ThreatBadge({ level }) {
   return (
@@ -23,7 +23,7 @@ export default function VillainCard({ villain, onOpen }) {
   return (
     <Card className="dossier-card">
       <div className="dossier-art">
-        <Portrait name={villain.name} />
+        <VillainPortrait villain={villain} />
         <span className="file-id">REF. {villain._id.slice(-6).toUpperCase()}</span>
       </div>
       <CardHeader>
