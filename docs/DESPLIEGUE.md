@@ -47,3 +47,9 @@ Para servir bajo `/villains/`, usa ese mismo valor de `VITE_PUBLIC_URL` durante 
 - **5000 ocupado en macOS**: usa 3000 en el backend y en `VITE_APIURI`.
 - **404 tras recargar**: usa el Web Service con `server.js`, no una publicación estática sin reglas de reescritura/proxy.
 - **Base vacía**: crea un expediente o ejecuta el seed del backend. El frontend no inserta datos de ejemplo automáticamente.
+
+## Actualización del mapa
+
+Despliega primero la revisión actual de `supervillain-api-jwt`, que amplía el modelo `Lair` y los POST/PUT con `latitude` y `longitude`. Después despliega este frontend. Sin ese cambio de backend, una API antigua ignora las coordenadas nuevas. No hay migración destructiva: los documentos existentes conservan sus datos y puedes situarlos con **Editar ubicación**.
+
+Leaflet descarga únicamente las teselas visibles desde `https://tile.openstreetmap.org`. La atribución permanece visible. `server.js` usa `Referrer-Policy: strict-origin-when-cross-origin` para que se envíe el origen, como exige la [política de teselas de OSM](https://operations.osmfoundation.org/policies/tiles/). No se precargan regiones ni se crea un proxy de teselas. El servicio público no tiene disponibilidad garantizada; para uso intensivo sustituye el proveedor y su atribución en `LairMap.jsx`. La API propia y los datos de las fichas no dependen de la cartografía.

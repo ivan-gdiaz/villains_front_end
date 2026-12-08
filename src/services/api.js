@@ -55,3 +55,6 @@ export function reportError(error, setError, onExpired) {
   if (error.status === 401) onExpired()
   else setError(error.message)
 }
+
+export const updateLair = (villainId, lairId, lair, token) =>
+  request(`/villains/${villainId}/lairs/${lairId}`, { method: 'PUT', body: lair, token })

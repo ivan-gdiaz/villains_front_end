@@ -1,6 +1,6 @@
 # VillainLair · El archivo del mal
 
-Un frontend docente con personalidad de agencia secreta. React **con JSX**, componentes **shadcn/ui**, React Router y la [API simplificada de villanos con JWT](https://github.com/ivan-gdiaz/supervillain-api-jwt).
+Un frontend docente con estética de cómic de villanos: rojo sangre, tinta, tramas de imprenta y expedientes. React **con JSX**, componentes **shadcn/ui**, React Router y la [API simplificada de villanos con JWT](https://github.com/ivan-gdiaz/supervillain-api-jwt).
 
 Empieza en una pantalla de login. Los datos se leen y guardan en MongoDB **a través de la API real**. No utiliza datos simulados en la aplicación, credenciales de MongoDB en el navegador ni el backend de películas.
 
@@ -11,7 +11,7 @@ Empieza en una pantalla de login. Los datos se leen y guardan en MongoDB **a tra
 - Registrarte, iniciar sesión con usuario y contraseña y cerrar sesión.
 - Buscar villanos por nombre o alias y ordenarlos por nombre o nivel de maldad.
 - Abrir un expediente, crear, editar y eliminar villanos. El borrado exige confirmación y explica su efecto en cascada.
-- Consultar y crear guaridas de un villano e inspeccionar sus esbirros y máquinas.
+- Consultar, crear y editar guaridas de un villano, situarlas en un mapa e inspeccionar sus esbirros y máquinas.
 - Ver tu acreditación con los datos del perfil autenticado.
 - Navegar entre archivo, guaridas y perfil sin recargar la página. También funcionan los enlaces directos y la recarga de las rutas.
 
@@ -86,7 +86,7 @@ El navegador llama a su mismo origen y añade `Authorization: Bearer <JWT>`. Vit
 - `<VillainCard villain={villain} onOpen={...} />` recibe un **objeto JavaScript** y un **handler**.
 - `VillainForm` sirve tanto para crear como para editar según reciba o no `villain`.
 - `LairList` recibe un villano; `LairCard` recibe su guarida; `LairResources` consulta los recursos anidados.
-- Los efectos se ejecutan al montar (`[]`) o cuando cambian props (`token`, identificadores, `onExpired`). Se cancelan las lecturas al desmontar con `AbortController`.
+- En los componentes sencillos, los efectos se ejecutan al montar (`[]`) o cuando cambian props (`token`, identificadores, `onExpired`). El mapa también observa su contenedor DOM. Se cancelan las lecturas al desmontar con `AbortController`.
 - La navegación utiliza `BrowserRouter`, `Routes`, `Route`, `Outlet`, `Link`, `NavLink` y `Navigate`.
 - Los formularios usan `useState`, `onChange`, `onSubmit` y validación HTML. No hay librerías de formularios.
 
@@ -102,13 +102,13 @@ La protección real está en la API. Su `GET /api/villains` sigue siendo públic
 
 ## Rutas y endpoints
 
-| Ruta del frontend | Componentes / operaciones                                           |
-| ----------------- | ------------------------------------------------------------------- |
-| `/login`          | Login y consulta del perfil                                         |
-| `/registro`       | Registro de usuario                                                 |
-| `/archivo`        | Listado, búsqueda, detalle y CRUD de villanos                       |
-| `/guaridas`       | Selección de villano, lista/alta de guaridas y consulta de recursos |
-| `/perfil`         | Perfil autenticado y salida                                         |
+| Ruta del frontend | Componentes / operaciones                                       |
+| ----------------- | --------------------------------------------------------------- |
+| `/login`          | Login y consulta del perfil                                     |
+| `/registro`       | Registro de usuario                                             |
+| `/archivo`        | Listado, búsqueda, detalle y CRUD de villanos                   |
+| `/guaridas`       | Selección de villano, mapa, alta/edición y consulta de recursos |
+| `/perfil`         | Perfil autenticado y salida                                     |
 
 | Método             | Endpoint de la API                        | Uso                            |
 | ------------------ | ----------------------------------------- | ------------------------------ |
@@ -143,10 +143,26 @@ npm test
 
 Si la descarga del navegador falla y tienes Google Chrome instalado, puedes usar `PLAYWRIGHT_CHANNEL=chrome npm test`.
 
-Las pruebas arrancan el **backend original** y un MongoDB temporal, sin cargar el `.env` del backend ni conectar con Atlas. Prueban el build de producción y el proxy, registro/login, CRUD persistente, navegación, datos anidados, errores, 401 y móvil. Los puertos 5105 y 4175 deben estar libres. Puedes indicar otra ubicación del backend con `API_BACKEND_PATH`.
+Las nueve pruebas arrancan el **backend original** y un MongoDB temporal, sin cargar el `.env` del backend ni conectar con Atlas. Prueban el build de producción y el proxy, registro/login, CRUD persistente, navegación, datos anidados, errores, 401 y móvil. Los puertos 5105 y 4175 deben estar libres. Puedes indicar otra ubicación del backend con `API_BACKEND_PATH`.
 
 En GitHub Actions se obtiene una revisión concreta del backend para que las pruebas sean reproducibles. Algunos fallos de red y expiración se simulan de manera controlada; los flujos principales usan la API y MongoDB reales.
 
 ## Referencias
 
 Inspirado en la composición de [proyectoFront](https://github.com/ivan-gdiaz/proyectoFront), adaptada a villanos. UI generada con la CLI oficial de [shadcn/ui](https://ui.shadcn.com/docs), primitivas Radix, iconos Lucide y estilos Tailwind/CSS. Tipografías Manrope y Barlow Condensed incluidas localmente; no se consulta Google Fonts.
+
+## Mapa de guaridas / mazmorras
+
+![Mapa de guaridas](docs/images/mapa.png)
+
+**Actualiza también el backend** (`git pull` en `supervillain-api-jwt` y reinicia/redespliega la API). La versión anterior no almacena los campos nuevos. No necesitas borrar datos ni ejecutar un seed destructivo.
+
+- `LairMap.jsx` es el único componente avanzado: integra **Leaflet 1.9.4**, marcadores, popups, encuadre automático y adaptación al tamaño disponible. Sigue utilizando solo `useState` y `useEffect`.
+- `LairForm` es un formulario convencional con dos inputs numéricos más. Permite crear, editar o quitar las coordenadas.
+- En MongoDB, cada documento `Lair` guarda `latitude` y `longitude`, en grados decimales. Se valida tanto en la interfaz como en el modelo: latitud −90…90, longitud −180…180, siempre la pareja completa o ambos valores `null`.
+- Las guaridas antiguas se conservan. Se muestran como **Sin coordenadas** y no tienen marcador hasta que las edites. `(0, 0)` es una ubicación válida y no se confunde con un valor vacío.
+- El mapa corresponde al villano seleccionado. Haz clic (o pulsa Intro) en un marcador para abrir su ficha y editar la ubicación. Los mismos datos están disponibles en las tarjetas bajo el mapa.
+- No se geocodifican nombres automáticamente: «La Luna» o un nombre ficticio no se convierten en coordenadas terrestres inventadas.
+- La cartografía la proporciona [OpenStreetMap](https://www.openstreetmap.org/copyright), con atribución visible y sin clave API. Requiere Internet; si falla, las fichas y los marcadores siguen funcionando. No se envía el JWT al proveedor de mapas. Las zonas polares se representan con las limitaciones de la proyección Web Mercator.
+
+El PUT `/api/villains/:id/lairs/:lairId` actualiza la guarida y sus coordenadas. El frontend sigue usando el mismo backend JWT y la misma colección; la variante Google OAuth no interviene.

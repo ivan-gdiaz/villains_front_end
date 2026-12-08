@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ivan-gdiaz/supervillain-api-jwt
-          ref: 9076c004b6da5d116424983bb1eff522b8727f92
+          ref: 391a438ea445536a8d93d29b85490304b9ee8e41
           path: .test-backend
       - uses: actions/setup-node@v4
         with:

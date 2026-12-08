@@ -68,6 +68,9 @@ test('CRUD de villanos persiste en MongoDB; borrar requiere confirmación', asyn
 test('rutas, guaridas, recursos anidados, perfil y cierre de sesión', async ({ page }) => {
   await login(page)
   await page.getByRole('link', { name: /^Guaridas/ }).click()
+  await page
+    .getByLabel('Expediente que quieres investigar')
+    .selectOption({ label: 'Dr. Nefario · El Científico Loco' })
   await expect(page.getByText('Volcán Inactivo #4')).toBeVisible()
   await page.reload()
   await page.getByRole('button', { name: 'Inspeccionar recursos' }).click()
@@ -139,4 +142,98 @@ test('pantalla móvil sin desbordamientos y navegación funcional', async ({ pag
   )
   await page.getByRole('link', { name: /^Mi acreditación/ }).click()
   await expect(page.getByText('alex@example.test')).toBeVisible()
+})
+
+test('mapa: marcadores, edición, persistencia, ceros y quitar coordenadas', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await login(page)
+  await page.getByRole('link', { name: /^Guaridas/ }).click()
+  await page
+    .getByLabel('Expediente que quieres investigar')
+    .selectOption({ label: 'Dr. Nefario · El Científico Loco' })
+  const map = page.getByRole('region', { name: 'Mapa de guaridas' })
+  await expect(map.locator('.dungeon-pin')).toHaveCount(1)
+  await map.getByRole('button', { name: 'Ubicación de Volcán Inactivo #4' }).click()
+  await expect(page.getByRole('button', { name: 'Editar ubicación seleccionada' })).toBeVisible()
+  await page.getByRole('button', { name: 'Nueva guarida' }).click()
+  await page.getByLabel('Nombre de la guarida').fill('Mazmorra Carmesí')
+  await page.getByLabel('Ubicación', { exact: true }).fill('Toledo')
+  await page.getByLabel('Latitud', { exact: true }).fill('39.8628')
+  await page.getByRole('button', { name: 'Registrar guarida' }).click()
+  await expect(page.getByRole('dialog')).toContainText('Introduce latitud y longitud juntas')
+  await page.getByLabel('Longitud', { exact: true }).fill('-4.0273')
+  await page.getByRole('button', { name: 'Registrar guarida' }).click()
+  await expect(page.getByRole('dialog')).not.toBeVisible()
+  await page.reload()
+  await expect(map.locator('.dungeon-pin')).toHaveCount(2)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect
+    .poll(() =>
+      map.evaluate((element) => {
+        const area = element.getBoundingClientRect()
+        return [...element.querySelectorAll('.dungeon-pin')].every((marker) => {
+          const point = marker.getBoundingClientRect()
+          return (
+            point.left >= area.left &&
+            point.right <= area.right &&
+            point.top >= area.top &&
+            point.bottom <= area.bottom
+          )
+        })
+      }),
+    )
+    .toBe(true)
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const card = page.locator('.lair-grid [data-slot="card"]').filter({ hasText: 'Mazmorra Carmesí' })
+  await expect(card).toContainText('39.8628°, -4.0273°')
+  await map.getByRole('button', { name: 'Ubicación de Mazmorra Carmesí' }).click()
+  await page.getByRole('button', { name: 'Editar ubicación seleccionada' }).click()
+  await page.getByLabel('Latitud', { exact: true }).fill('0')
+  await page.getByLabel('Longitud', { exact: true }).fill('0')
+  await page.getByRole('button', { name: 'Guardar ubicación' }).click()
+  await expect(page.getByRole('dialog')).not.toBeVisible()
+  await page.reload()
+  await expect(card).toContainText('0.0000°, 0.0000°')
+  await expect(map.locator('.dungeon-pin')).toHaveCount(2)
+  await card.getByRole('button', { name: 'Editar ubicación', exact: true }).click()
+  await page.getByLabel('Latitud', { exact: true }).fill('')
+  await page.getByLabel('Longitud', { exact: true }).fill('')
+  await page.getByRole('button', { name: 'Guardar ubicación' }).click()
+  await expect(page.getByRole('dialog')).not.toBeVisible()
+  await page.reload()
+  await expect(card).toContainText('Sin coordenadas')
+  await expect(map.locator('.dungeon-pin')).toHaveCount(1)
+  expect(errors).toEqual([])
+})
+
+test('mapa vacío, cartografía sin conexión y diseño móvil', async ({ page }) => {
+  await page.route('https://tile.openstreetmap.org/**', (route) => route.abort())
+  await page.setViewportSize({ width: 390, height: 844 })
+  await login(page)
+  await page.getByRole('link', { name: /^Guaridas/ }).click()
+  await page
+    .getByLabel('Expediente que quieres investigar')
+    .selectOption({ label: 'Dr. Nefario · El Científico Loco' })
+  const map = page.getByRole('region', { name: 'Mapa de guaridas' })
+  await expect(map.locator('.dungeon-pin')).toHaveCount(1)
+  await expect(
+    page.getByText('No se ha podido cargar parte de la cartografía.', { exact: false }),
+  ).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  )
+  await page
+    .getByLabel('Expediente que quieres investigar')
+    .selectOption({ label: 'Gru · El Ladrón de la Luna' })
+  await expect(map.locator('.dungeon-pin')).toHaveCount(0)
+  await expect(
+    page.getByText('Ninguna guarida tiene coordenadas todavía.', { exact: false }),
+  ).toBeVisible()
+  await page.getByRole('link', { name: /^Archivo de villanos/ }).click()
+  await page.getByRole('link', { name: /^Guaridas/ }).click()
+  await page
+    .getByLabel('Expediente que quieres investigar')
+    .selectOption({ label: 'Dr. Nefario · El Científico Loco' })
+  await expect(map.locator('.dungeon-pin')).toHaveCount(1)
 })

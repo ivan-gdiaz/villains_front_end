@@ -35,6 +35,8 @@ async function main() {
     villain: villains[0]._id,
     name: 'Volcán Inactivo #4',
     location: 'Isla de Pascua',
+    latitude: -27.1127,
+    longitude: -109.3497,
   })
   await Minion.create({ lair: lair._id, name: 'Bob', eyeCount: 2, expendable: true })
   await Device.create({

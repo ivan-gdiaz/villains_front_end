@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Field, FieldLabel, FieldGroup } from '@/components/ui/field'
 import {
   Dialog,
   DialogContent,
@@ -12,15 +10,14 @@ import {
 } from '@/components/ui/dialog'
 import { EmptyState, ErrorMessage, LoadingCards } from '@/components/shared/Feedback'
 import LairCard from './LairCard'
-import { createLair, getLairs, reportError } from '@/services/api'
+import LairForm from './LairForm'
+import LairMap from './LairMap'
+import { getLairs, reportError } from '@/services/api'
 
 export default function LairList({ villain, token, onExpired }) {
   const [lairs, setLairs] = useState(null)
   const [error, setError] = useState('')
-  const [formError, setFormError] = useState('')
-  const [open, setOpen] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [values, setValues] = useState({ name: '', location: '' })
+  const [dialog, setDialog] = useState(null)
   useEffect(() => {
     const controller = new AbortController()
     getLairs(villain._id, token, controller.signal)
@@ -28,29 +25,16 @@ export default function LairList({ villain, token, onExpired }) {
       .catch((err) => reportError(err, setError, onExpired))
     return () => controller.abort()
   }, [villain._id, token, onExpired])
-  async function handleCreate(event) {
-    event.preventDefault()
-    if (busy) return
-    setFormError('')
-    if (!values.name.trim()) {
-      setFormError('Indica el nombre de la guarida.')
-      return
-    }
-    setBusy(true)
-    try {
-      const { data } = await createLair(
-        villain._id,
-        { name: values.name.trim(), location: values.location.trim() },
-        token,
-      )
-      setLairs([...(lairs || []), data])
-      setOpen(false)
-      setValues({ name: '', location: '' })
-    } catch (err) {
-      reportError(err, setFormError, onExpired)
-    } finally {
-      setBusy(false)
-    }
+  function handleSaved(saved) {
+    setLairs((current) =>
+      current.some((lair) => lair._id === saved._id)
+        ? current.map((lair) => (lair._id === saved._id ? saved : lair))
+        : [...current, saved],
+    )
+    setDialog(null)
+  }
+  function handleEdit(lair) {
+    setDialog({ lair })
   }
   return (
     <section className="archive-section">
@@ -59,74 +43,60 @@ export default function LairList({ villain, token, onExpired }) {
           La red de {villain.name}
           <span>.</span>
         </h2>
-        <Button
-          onClick={() => {
-            setFormError('')
-            setOpen(true)
-          }}
-        >
+        <Button onClick={() => setDialog({ lair: null })} disabled={!lairs}>
           <Plus data-icon="inline-start" />
           Nueva guarida
         </Button>
       </div>
       <ErrorMessage message={error} />
       {!lairs && !error && <LoadingCards />}
-      {lairs &&
-        (lairs.length ? (
-          <div className="lair-grid">
-            {lairs.map((lair) => (
-              <LairCard
-                key={lair._id}
-                villain={villain}
-                lair={lair}
-                token={token}
-                onExpired={onExpired}
-              />
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            title="Sin guaridas localizadas"
-            description="Registra una ubicación para empezar a seguir la pista."
-          />
-        ))}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+      {lairs && (
+        <>
+          <LairMap lairs={lairs} onEdit={handleEdit} />
+          {lairs.length ? (
+            <div className="lair-grid">
+              {lairs.map((lair) => (
+                <LairCard
+                  key={lair._id}
+                  villain={villain}
+                  lair={lair}
+                  token={token}
+                  onExpired={onExpired}
+                  onEdit={handleEdit}
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              title="Sin guaridas localizadas"
+              description="Registra una ubicación para empezar a seguir la pista."
+            />
+          )}
+        </>
+      )}
+      <Dialog
+        open={!!dialog}
+        onOpenChange={(open) => {
+          if (!open) setDialog(null)
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Nueva guarida</DialogTitle>
-            <DialogDescription>Se vinculará al expediente de {villain.name}.</DialogDescription>
+            <DialogTitle>{dialog?.lair ? 'Editar guarida' : 'Nueva guarida'}</DialogTitle>
+            <DialogDescription>
+              Expediente de {villain.name}. La ubicación se guarda en la central.
+            </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleCreate} className="form-stack">
-            <ErrorMessage message={formError} />
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="lair-name">Nombre de la guarida</FieldLabel>
-                <Input
-                  id="lair-name"
-                  required
-                  maxLength={100}
-                  value={values.name}
-                  onChange={(event) => setValues({ ...values, name: event.target.value })}
-                  disabled={busy}
-                  placeholder="p. ej. Observatorio de medianoche"
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="lair-location">Ubicación</FieldLabel>
-                <Input
-                  id="lair-location"
-                  maxLength={200}
-                  value={values.location}
-                  onChange={(event) => setValues({ ...values, location: event.target.value })}
-                  disabled={busy}
-                  placeholder="p. ej. Cara oculta de la Luna"
-                />
-              </Field>
-              <Button type="submit" disabled={busy}>
-                {busy ? 'Guardando…' : 'Registrar guarida'}
-              </Button>
-            </FieldGroup>
-          </form>
+          {dialog && (
+            <LairForm
+              key={dialog.lair?._id || 'new'}
+              villain={villain}
+              lair={dialog.lair}
+              token={token}
+              onSaved={handleSaved}
+              onExpired={onExpired}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </section>

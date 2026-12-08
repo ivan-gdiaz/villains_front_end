@@ -14,6 +14,8 @@ App
     │   └── VillainDetail → VillainForm + confirmación de borrado
     ├── LairsPage
     │   └── LairList
+    │       ├── LairMap (único componente avanzado)
+    │       ├── LairForm
     │       └── LairCard
     │           └── LairResources
     └── ProfilePage → Card + Badge + Button
@@ -106,3 +108,18 @@ Las rutas de esta versión son estáticas. El detalle se abre en un diálogo pas
 8. React vuelve a representar las tarjetas con los nuevos datos.
 
 Para seguirlo, abre la pestaña Network del navegador. Observa URL, método, código de estado y cuerpo; no compartas capturas que incluyan el Bearer.
+
+## 9. La única excepción de complejidad: LairMap
+
+`LairMap` recibe el array `lairs` y el handler `onEdit`. El resto de componentes no importa Leaflet ni conoce cómo se dibuja un mapa.
+
+1. Un callback de ref, `ref={setContainer}`, entrega el elemento DOM al estado. No usamos `useRef` ni un hook personalizado.
+2. El efecto se ejecuta cuando existe el contenedor o cambia el array recibido. Crea el mapa, encuadra las posiciones y añade la cartografía y los marcadores.
+3. Cada marcador está vinculado a un objeto `lair`. Un clic actualiza `selectedId`, y el detalle se representa con JSX.
+4. El botón de edición llama a `onEdit(selected)`. El padre abre `LairForm`, que hace un PUT y devuelve la guarida guardada mediante `onSaved`.
+5. Al cambiar las guaridas, se reconstruye el mapa con los valores persistidos. Cambiar solo el marcador seleccionado no lo reconstruye.
+6. `ResizeObserver` adapta el tamaño. La limpieza del efecto desconecta el observador y destruye el mapa con sus listeners, incluso al navegar o en StrictMode.
+
+Es una integración imperativa con una librería externa: por eso se mantiene aislada. El resto sigue componiendo componentes y pasando objetos/funciones por props. Los nombres de las guaridas se añaden a los popups mediante `textContent`, nunca interpolando HTML del usuario.
+
+El esquema Mongoose del backend incorpora la pareja opcional `latitude`/`longitude`. Los campos vacíos del formulario se convierten explícitamente en `null`; el cero se conserva. No se crea una nueva base ni se migran datos antiguos a ubicaciones supuestas.
