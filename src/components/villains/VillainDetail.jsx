@@ -46,9 +46,11 @@ export default function VillainDetail({ villain, token, onUpdated, onDeleted, on
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{mode === 'edit' ? 'Editar expediente' : villain.name}</DialogTitle>
+        <DialogTitle>
+          {mode === 'edit' ? 'Editar expediente' : record?.name || villain.name}
+        </DialogTitle>
         <DialogDescription>
-          {villain.alias} · Ref. {villain._id.slice(-6).toUpperCase()}
+          {record?.alias || villain.alias} · Ref. {villain._id.slice(-6).toUpperCase()}
         </DialogDescription>
       </DialogHeader>
       <ErrorMessage message={error} />
