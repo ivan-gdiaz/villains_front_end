@@ -9,6 +9,7 @@ App
 ├── AuthPage → Brand + Portrait + Field + Input + Button
 └── AppLayout → navegación + Outlet
     ├── ArchivePage
+    │   ├── VillainEvilChart → Card + Chart + VillainPortrait
     │   ├── VillainCard → Card + VillainPortrait + ThreatBadge + Button
     │   ├── VillainForm → Field + Input + Button
     │   └── VillainDetail → VillainForm + confirmación de borrado
@@ -129,3 +130,13 @@ El esquema Mongoose del backend incorpora la pareja opcional `latitude`/`longitu
 `VillainPortrait` recibe `villain` y muestra `<img src={villain.imageUrl}>`. La URL está guardada en MongoDB; el navegador descarga la imagen al servidor indicado. `width`, `height` y CSS mantienen el formato cuadrado. `loading="lazy"` evita descargar las 50 imágenes de golpe.
 
 Un único `useState` recuerda qué URL ha fallado mediante `onError`. En ese caso se compone el componente local `Portrait`. Si el usuario guarda otra URL, se vuelve a intentar con ella, sin hooks adicionales. `VillainForm` añade un input HTTPS y envía el campo `imageUrl` en el mismo objeto del POST/PUT.
+
+## Gráfica de maldad: componer sin añadir hooks
+
+`ArchivePage` pasa `<VillainEvilChart villains={villains} error={error} />` sobre el listado. La gráfica recibe el array completo, no el resultado de la búsqueda. Copia el array con `[...]` antes de ordenarlo por `evilLevel`, sin modificar las props.
+
+`ChartContainer` y `ChartTooltipContent` son componentes de shadcn; `BarChart`, `Bar`, `XAxis` y `YAxis` son de Recharts. `dataKey="evilLevel"` determina la altura de cada barra. El eje parte de cero y amplía su máximo para conservar niveles superiores a 10.000.
+
+`VillainAxisTick` recibe la posición de cada marca del eje y compone un `VillainPortrait` y el nombre. Usa `_id` para identificar al villano, por lo que dos nombres iguales no se confunden. El ancho mínimo reserva espacio por villano y un contenedor permite desplazarse horizontalmente, también con teclado. Hay una tabla con los mismos datos para lectores de pantalla.
+
+No se hace otra petición ni se añade estado: cuando los handlers de alta, edición, borrado o actualización cambian `villains`, React vuelve a representar la gráfica. El componente propio no necesita hooks; la implementación de terceros de shadcn conserva sus mecanismos internos.

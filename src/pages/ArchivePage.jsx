@@ -16,6 +16,7 @@ import { ErrorMessage, EmptyState, LoadingCards } from '@/components/shared/Feed
 import VillainCard from '@/components/villains/VillainCard'
 import VillainForm from '@/components/villains/VillainForm'
 import VillainDetail from '@/components/villains/VillainDetail'
+import VillainEvilChart from '@/components/villains/VillainEvilChart'
 import { getVillains, reportError } from '@/services/api'
 
 export default function ArchivePage({ token, onExpired }) {
@@ -118,6 +119,7 @@ export default function ArchivePage({ token, onExpired }) {
           </strong>
         </div>
       </div>
+      <VillainEvilChart villains={villains} error={error} />
       <section className="archive-section" aria-labelledby="archive-title">
         <div className="section-heading">
           <div>

@@ -11,13 +11,14 @@ Captura de la aplicación conectada al backend JWT con el catálogo de ejemplo: 
 ## Qué puedes hacer
 
 - Registrarte, iniciar sesión con usuario y contraseña y cerrar sesión.
+- Comparar el nivel de maldad de todos los villanos en una gráfica de barras shadcn, con nombres, miniaturas y desplazamiento horizontal.
 - Buscar villanos por nombre o alias y ordenarlos por nombre o nivel de maldad.
 - Abrir un expediente, crear, editar y eliminar villanos, incluida la URL de su retrato. El borrado exige confirmación y explica su efecto en cascada.
 - Consultar, crear y editar guaridas de un villano, situarlas en un mapa e inspeccionar sus esbirros y máquinas.
 - Ver tu acreditación con los datos del perfil autenticado.
 - Navegar entre archivo, guaridas y perfil sin recargar la página. También funcionan los enlaces directos y la recarga de las rutas.
 
-Los retratos del catálogo son ilustraciones de robots libres de Bottts: la API devuelve su URL almacenada en MongoDB. Si una imagen falta o falla, se muestra la ilustración geométrica local. Los contadores, nombres, niveles y ubicaciones proceden del servidor. La escala visual se satura en 10.000; el nivel numérico conserva el valor real. La categoría de amenaza es una clasificación del frontend, no un permiso de acceso.
+Los retratos del catálogo son ilustraciones de robots libres de Bottts: la API devuelve su URL almacenada en MongoDB. Si una imagen falta o falla, se muestra la ilustración geométrica local. Los contadores, nombres, niveles y ubicaciones proceden del servidor. El medidor de las tarjetas se satura en 10.000; el nivel numérico conserva el valor real. La gráfica amplía su eje si algún nivel supera 10.000 y siempre muestra todos los villanos, aunque filtres las tarjetas. La categoría de amenaza es una clasificación del frontend, no un permiso de acceso.
 
 ## Puesta en marcha
 
@@ -84,10 +85,11 @@ El navegador llama a su mismo origen y añade `Authorization: Bearer <JWT>`. Vit
 
 ## Código pensado para aprender
 
-**En todo `src/` solo se usan `useState` y `useEffect`.** No hay hooks personalizados, Context, Redux, `useMemo`, `useCallback`, `useRef` ni hooks de React Router. Las librerías utilizan sus propios mecanismos internamente.
+**Los componentes propios solo usan `useState` y `useEffect`.** No añadimos hooks personalizados, Context, Redux, `useMemo`, `useCallback`, `useRef` ni hooks de React Router a la lógica de la aplicación. Los componentes de terceros de `components/ui/`, incluido Chart de shadcn, utilizan sus propios mecanismos internos.
 
 - `App` mantiene la sesión y la pasa mediante props.
-- `ArchivePage` obtiene los villanos y compone tarjetas.
+- `ArchivePage` obtiene los villanos y compone la gráfica y las tarjetas.
+- `VillainEvilChart` recibe el array completo por props. Compone `Card`, `ChartContainer`, `ChartTooltipContent` y las barras de Recharts; no añade estado ni efectos. Cada marca del eje compone `VillainPortrait` y el nombre, y una tabla accesible recoge los mismos valores.
 - `<VillainCard villain={villain} onOpen={...} />` recibe un **objeto JavaScript** y un **handler**.
 - `VillainForm` sirve tanto para crear como para editar según reciba o no `villain`; incluye `imageUrl`.
 - `VillainPortrait` muestra la imagen recibida por props y utiliza un único `useState` para recurrir al retrato local si falla.
@@ -102,7 +104,7 @@ Lee [la guía didáctica](docs/GUIA_COMPONENTES.md), con el árbol de componente
 
 La contraseña solo se envía al registro o al login. No se guarda en el navegador. El JWT se guarda en `sessionStorage` y en el estado de `App`; se valida mediante `GET /api/users/secure` al recargar. Un 401 en una operación protegida cierra la sesión y devuelve al login. Si la API está caída se muestra un error, sin confundirlo con una contraseña incorrecta.
 
-`sessionStorage` es una elección sencilla para este ejemplo docente: es accesible desde JavaScript, por lo que un XSS podría leer el token. No se utiliza HTML sin escapar. En producción, sirve frontend y API por HTTPS. Cerrar sesión elimina la copia local del JWT; no revoca tokens ya emitidos.
+`sessionStorage` es una elección sencilla para este ejemplo docente: es accesible desde JavaScript, por lo que un XSS podría leer el token. No se inserta HTML recibido de usuarios. Chart de shadcn genera sus estilos a partir de una configuración constante del código. En producción, sirve frontend y API por HTTPS. Cerrar sesión elimina la copia local del JWT; no revoca tokens ya emitidos.
 
 La protección real está en la API. Su `GET /api/villains` sigue siendo público deliberadamente como ejercicio para el alumnado. El frontend envía igualmente el JWT, de modo que sigue funcionando cuando los estudiantes protejan ese endpoint. Todos los usuarios registrados comparten los expedientes: la API no implementa roles ni propiedad individual.
 
@@ -150,7 +152,7 @@ npm test
 
 Si la descarga del navegador falla y tienes Google Chrome instalado, puedes usar `PLAYWRIGHT_CHANNEL=chrome npm test`.
 
-Las diez pruebas arrancan el **backend original** y un MongoDB temporal, sin cargar el `.env` del backend ni conectar con Atlas. Prueban el build de producción y el proxy, registro/login, CRUD persistente, navegación, datos anidados, errores, 401 y móvil. También comprueban marcadores y edición del mapa, persistencia de coordenadas, URL de retratos, formato cuadrado y respaldo ante imágenes que no cargan. Los puertos 5105 y 4175 deben estar libres. Puedes indicar otra ubicación del backend con `API_BACKEND_PATH`.
+Las pruebas arrancan el **backend original** y un MongoDB temporal, sin cargar el `.env` del backend ni conectar con Atlas. Prueban el build de producción y el proxy, registro/login, CRUD persistente, navegación, datos anidados, errores, 401 y móvil. También comprueban marcadores y edición del mapa, persistencia de coordenadas, URL de retratos, formato cuadrado y respaldo ante imágenes que no cargan. La gráfica se verifica con 50 villanos, niveles cero y superiores a 10.000, nombres repetidos, filtros, cambios del CRUD y desplazamiento móvil. Los puertos 5105 y 4175 deben estar libres. Puedes indicar otra ubicación del backend con `API_BACKEND_PATH`.
 
 En GitHub Actions se obtiene una revisión concreta del backend para que las pruebas sean reproducibles. Algunos fallos de red, expiración y respuestas del proveedor de imágenes se simulan de manera controlada; los flujos principales usan la API y MongoDB reales.
 
